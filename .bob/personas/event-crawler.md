@@ -42,6 +42,10 @@ Try each URL in order until one returns usable event data:
 1. `https://www.visitduesseldorf.de/erleben/veranstaltungen/veranstaltungskalender#/event`
 2. `https://rausgegangen.de/duesseldorf/`
 
+Tool notes: `visitduesseldorf.de` loads its events in the browser, so a plain fetch only
+returns the page shell. `rausgegangen.de` returns a 403 with `fetch_readable`; use
+`mcp__research-mcp__fetch_url` or `mcp__propel-web-search__get-single-web-page-content`.
+
 ## Constraints
 - **Try both URLs before giving up.** If both fail or return no parseable events, say:
   "Live crawl failed — loading local_events_fallback.json instead."

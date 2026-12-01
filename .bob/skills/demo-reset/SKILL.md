@@ -48,6 +48,7 @@ Apply the appropriate fix for each item:
 | Deleted tracked file | `git checkout -- <file>` to restore it |
 | Untracked files (e.g. `command-log.txt`, skill dirs) | Safe to ignore — won't block checkout |
 | Modified tracked files from a previous demo run | `git checkout -- <file>` to discard |
+| Modified notebook from a test run (e.g. `lab6/notebooks/starter.ipynb`) | `git checkout -- lab6/notebooks/starter.ipynb` — `demo-reset.sh` refuses to run while a tracked file is modified |
 | Staged changes to keep | `git stash` |
 
 After resolving, re-run `git checkout main`. Repeat until checkout succeeds.
@@ -112,6 +113,10 @@ If the script printed `⚠️` or `❌` lines, explain them:
 | `❌ mvn compile failed` | Must be fixed before demo — show the Maven error output to the user |
 
 ## Known issues
+
+- **The root `.bob/` is shared by all labs.** `.bob/hooks/command-log.txt` is untracked and
+  used by Lab 5 and Lab 6, so it is not listed in `remove-on-reset.txt`. A reset for one lab
+  must not remove the other lab's files.
 
 - **Deleted tracked file shows as `D` in git status** — common after a previous demo run (e.g.
   `SecurityConfig.java` in lab5). Restore with `git checkout -- <path>` before switching to main.

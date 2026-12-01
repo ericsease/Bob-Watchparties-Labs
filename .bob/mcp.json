@@ -3,7 +3,7 @@
     "fetch": {
       "command": "npx",
       "args": ["-y", "mcp-fetch-server"],
-      "description": "General-purpose HTTP fetch MCP — lets Bob retrieve any public URL. Used in this lab to pull the Spring Boot 3.x migration guide live during the assessment act."
+      "description": "General-purpose HTTP fetch MCP — lets Bob retrieve any public URL. Used in Lab 5 to pull the Spring Boot 3.x migration guide live during the assessment act, and in Lab 6 for the Stage 3 event crawl."
     }
   }
 }

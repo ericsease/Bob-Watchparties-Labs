@@ -55,6 +55,10 @@ jupyter notebook lab6/notebooks/starter.ipynb
    `.bob/personas/` and `.bob/hooks/check-data-quality.sh`
 4. Keep the starter notebook open alongside Bob
 
+> **Where code runs:** Jupyter runs the notebook from `lab6/notebooks/`; Bob runs from the
+> repo root. Paths in code you paste into the notebook start with `../data/` (or use the
+> `DATA_DIR` variable from the Imports cell), not `lab6/data/`.
+
 ---
 
 ## Stage 1 — Excel Meets Bob (~30 min)
@@ -66,7 +70,8 @@ and runs a data quality audit.
 
 - Open Bob. Confirm the mode indicator shows **📊 Data Analyst Architect**
 - Open `lab6/notebooks/starter.ipynb` in Jupyter
-- Run the **Imports** cell (Cell 2) — confirm `✅ Imports OK`
+- Run the **Imports** cell (Cell 2) — confirm `✅ Imports OK` and that the printed
+  working directory ends in `lab6/notebooks`
 
 ---
 
@@ -90,7 +95,9 @@ is Rule 1 of the Data Analyst Architect mode.
 **Copy-paste prompt:**
 
 ```
-Write me a pandas cell that loads lab6/data/grocery_inventory.xlsx cleanly:
+Write me a pandas cell that loads grocery_inventory.xlsx cleanly:
+- The cell will run in lab6/notebooks/starter.ipynb, so the working directory is
+  lab6/notebooks/ and the file path must be relative to that (../data/...)
 - Sheet name: Inventory
 - Parse the 'week' column as a date
 - Cast 'on_promotion' as boolean
@@ -150,19 +157,21 @@ Switch Bob to **Agent** mode. Brief the room:
 **Analyst brief (copy-paste prompt):**
 
 ```
-I need an EDA section for our grocery inventory notebook. Use the eda-analyst persona.
+I need an EDA section for our grocery inventory notebook. Spawn a subagent using the
+eda-analyst persona.
 
 Cover these points:
 1. Total units sold by category (horizontal bar chart)
 2. Weekly sales trend for Beer/Spirits across all stores (line chart)
-3. Store comparison: which store has the most SKUs below reorder threshold? (bar chart)
+3. Store comparison: which store has the most product-weeks below reorder threshold? (bar chart)
 4. Reorder alert table: all SKUs currently below threshold, with units_to_order calculated
 5. Export the reorder alert table to reorder_alerts.xlsx
 
 Generate a numbered outline of the cells you will produce first, then wait for my OK.
 ```
 
-Bob returns the outline. Confirm it, then say `OK, generate the cells.`
+The subagent returns the outline to the main chat, and the main agent waits for your OK.
+Confirm it, then say `OK, generate the cells.`
 
 ---
 
@@ -173,17 +182,23 @@ Bob returns the outline. Confirm it, then say `OK, generate the cells.`
 ```
 Now run two tasks in parallel:
 
-Task A: Generate the EDA notebook cells from the brief above using the eda-analyst persona.
+Task A: Spawn a subagent using the eda-analyst persona to generate the EDA notebook
+cells from the brief above. Show me the full cells so I can paste them.
 
-Task B: Using the event-crawler persona, find upcoming public events in the Düsseldorf
-region this month. Try these URLs in order:
+Task B: Spawn a subagent using the event-crawler persona to find upcoming public events
+in the Düsseldorf region in the next 30 days. Try these URLs in order:
 1. https://www.visitduesseldorf.de/erleben/veranstaltungen/veranstaltungskalender#/event
 2. https://rausgegangen.de/duesseldorf/
 Return the results as JSON matching the local_events_fallback.json schema.
-If both crawls fail, load lab6/data/local_events_fallback.json instead.
+If both crawls fail, load lab6/data/local_events_fallback.json instead
+(Bob reads it from the repo root; code for the notebook uses DATA_DIR / 'local_events_fallback.json').
 ```
 
 Both subagents run simultaneously. EDA cells return first (~60 sec), event list follows.
+
+**Facilitator note:** check in rehearsal that both subagents start in the same turn, that
+each reads its persona file under `.bob/personas/`, and that the main agent shows the
+full cells rather than a summary. If it summarises, ask: `Show me the full cells.`
 
 ---
 
@@ -193,8 +208,10 @@ Paste the generated cells. Run all. Expected results:
 
 - Cell 1: Horizontal bar chart — Dairy and Produce highest volume
 - Cell 2: Line chart — Beer/Spirits trend over 12 weeks
-- Cell 3: Bar chart — **STR-C clearly highest stockout rate** (facilitator highlight)
-- Cell 4: Reorder alert DataFrame (60–80 rows), `reorder_alerts.xlsx` created
+- Cell 3: Bar chart — **STR-C clearly highest**, with 18 product-weeks below threshold
+  (next highest STR-D with 14). Counted as distinct SKUs, STR-C and STR-D tie at 10, so
+  keep the brief on product-weeks. (facilitator highlight)
+- Cell 4: Reorder alert DataFrame (about 68 rows), `reorder_alerts.xlsx` created
 
 **Facilitator call-out:** Point to the STR-C bar. *"This store has a supply problem.
 How many weeks would it have taken to notice this in a spreadsheet?"*
@@ -206,26 +223,36 @@ How many weeks would it have taken to notice this in a spreadsheet?"*
 **Copy-paste prompt:**
 
 ```
-Now load two more data files and join them onto the inventory DataFrame:
+Now load two more data files and join them onto the inventory DataFrame.
+The code runs in lab6/notebooks/starter.ipynb, so use the DATA_DIR variable from the
+Imports cell for file paths:
 
-1. Load data/supplier_prices.csv — this is our supplier contract price list.
+1. Load DATA_DIR / 'supplier_prices.csv' — this is our supplier contract price list.
    Join it onto the inventory data on 'sku'.
-2. Load data/promo_calendar.csv — this is our promotional calendar with discount %.
-   Join it onto the inventory data on 'sku' and 'week'.
+2. Load DATA_DIR / 'promo_calendar.csv' — this is our promotional calendar with discount %.
+   Parse the 'week' column as a date. Join it onto the inventory data on 'sku' and 'week'.
+   The calendar has no store_id, so it applies to every store.
 
 After joining:
 - Show me which SKUs have a price mismatch: the supplier's current contract price
   is higher than what we have recorded in our inventory system.
-  Show the gap in EUR and %, sorted highest gap first.
-- Recalculate gross margin using the contract price and the actual promo discount.
+  Show the gap in EUR and %, sorted by gap in EUR, highest first.
+- Recalculate gross margin using the contract price and the promo discount.
+  Use discount_pct from promo_calendar.csv; rows with no calendar entry have no discount.
   Show average effective margin % per category.
 ```
 
 Bob loads both CSVs, performs the joins, and surfaces the price mismatches.
-Expected: 6 SKUs with price gaps. HBC and Beer/Spirits will show the largest absolute gaps.
+Expected: 6 SKUs with price gaps. Dairy and Produce have the most (3 and 2, plus 1
+Bakery). The largest gap in EUR is DAIR-005 (0.25), the largest in % is PROD-004 (14.4%).
 
-**Discussion point:** *"Our inventory system shows a cost of €X for this SKU.
-The supplier's current contract says €Y. That gap is hidden in every reorder we place.
+**Facilitator note:** the `on_promotion` flag in the inventory and the promo calendar do
+not agree on purpose, so only the calendar is used for discounts. About 10 rows end up
+with a negative effective margin (for example `BEER-002` at a 30% discount, −5.7%).
+That makes a good call-out.
+
+**Discussion point:** *"Our inventory system shows a cost of €2.40 for DAIR-005.
+The supplier's current contract says €2.65. That gap is hidden in every reorder we place.
 Bob found it in 30 seconds."*
 
 ---
@@ -275,8 +302,8 @@ Paste into the **boost_events() function** cell.
 **Copy-paste prompt:**
 
 ```
-Using the event-crawler persona and the MCP fetch tool,
-try these URLs in order until one returns usable event data:
+Spawn a subagent using the event-crawler persona to find upcoming events. Use the MCP
+fetch tool and try these URLs in order until one returns usable event data:
 1. https://www.visitduesseldorf.de/erleben/veranstaltungen/veranstaltungskalender#/event
 2. https://rausgegangen.de/duesseldorf/
 Extract upcoming events, estimate attendance, map to our grocery categories,
@@ -287,11 +314,18 @@ and return as JSON matching local_events_fallback.json schema.
 Show the raw page content Bob retrieved, then the structured output — this is the
 "data layer" moment.
 
-**If all crawls fail or return nothing useful:**
+The live result depends on the date and the site. `visitduesseldorf.de` loads its events
+in the browser, so a fetch returns only the page shell. `rausgegangen.de` works with
+`mcp__research-mcp__fetch_url` (not `fetch_readable`, which gets a 403). The pages list
+no attendance figures, so attendance is estimated from the persona's category ranges, and
+a live crawl usually returns only a few small events.
+
+**Use the live crawl as a demo of the data layer only.** For a predictable boost table in
+Act 3, load the fallback file:
 
 ```
 The crawls didn't return useful data. Load lab6/data/local_events_fallback.json
-and use that as our events list.
+and use that as our events list. In the notebook, the path is DATA_DIR / 'local_events_fallback.json'.
 ```
 
 ---
@@ -300,9 +334,11 @@ and use that as our events list.
 
 Paste the `boost_events()` function and the call cell into the notebook. Run it.
 
-Expected output: table with Fortuna Düsseldorf match (55,000 attendance, 2.5×) and
-Rheinkirmes (50,000 attendance, 2.5×) at the top, Beer/Spirits SKUs
-flagged across both events.
+Expected output (with the fallback file): table with Fortuna Düsseldorf match (55,000
+attendance, 2.5×) and Rheinkirmes (50,000 attendance, 2.5×) at the top, Beer/Spirits SKUs
+flagged across both events. A live crawl will not give this table. Event dates in the
+fallback file do not matter, because `boost_events()` only filters the inventory to the
+latest week.
 
 **Facilitator question to the room:**
 > *"The Rheinkirmes shows 50,000 expected attendance. That's a 2.5× multiplier
@@ -365,7 +401,8 @@ Expected output: `inventory: 3,000 rows`, `supplier_prices: 50 rows`, `promo_cal
 **Copy-paste prompt 1:**
 
 ```
-Using pd.read_sql() against inventory.db, write a SQL query that answers:
+Using pd.read_sql() against inventory.db (the cell runs in lab6/notebooks/, so the
+database is in the current directory), write a SQL query that answers:
 "Which suppliers have raised their contract price above what's in our inventory system?
 Show the SKU, supplier name, both prices, the gap in EUR, and the gap as a percentage.
 Sort by largest gap first."
@@ -376,12 +413,18 @@ Sort by largest gap first."
 ```
 Now write a SQL query that answers:
 "Which promotion types generate the most units sold on average?
-Join the promo_calendar and inventory tables on sku and week.
+Join the promo_calendar and inventory tables on sku and week. Both tables must store
+week the same way (parse the week column as a date when loading promo_df, or compare
+with date(week) in the SQL).
 Exclude promos with discount_pct = 0 (data entry errors).
 Show promo_type, number of promo weeks, average units sold, average discount %."
 ```
 
 Both queries run via `pd.read_sql()`. Results display as DataFrames in the notebook.
+
+**Check:** query 2 should join about 370 rows (discount_pct > 0). If you get 0, the week
+dtype is different on the two sides: `inventory.week` is stored as `2026-09-01 00:00:00`
+but a plain `pd.read_csv` gives `2026-09-29`.
 
 **Discussion point on query 2:** *"Four promos in our data have discount_pct = 0 — that's
 a data entry error in the promo_calendar.csv. Bob filtered them out automatically because
@@ -423,7 +466,8 @@ What would you do with this list on Monday morning?"*
 ### If wifi fails during Stage 3
 Use the fallback file directly:
 ```
-Load lab6/data/local_events_fallback.json as the events data and proceed.
+Load lab6/data/local_events_fallback.json as the events data and proceed
+(in the notebook: DATA_DIR / 'local_events_fallback.json').
 ```
 The fallback has 8 Düsseldorf-area events covering all major categories and attendance tiers.
 
@@ -449,7 +493,7 @@ Please fix it.
 Stage 3 Act 4 (Bob documents) can be skipped to save 2 min.
 Stage 4 Act 3 (financial export) can be demo'd without participants doing it themselves.
 The non-negotiable payoff moments are: data quality audit (Stage 1), CSV price mismatch
-(Stage 2 Act 4), STR-C outlier chart (Stage 2 Act 3), Volksfest boost table (Stage 3 Act 3),
+(Stage 2 Act 4), STR-C outlier chart (Stage 2 Act 3), Rheinkirmes boost table (Stage 3 Act 3),
 and the Supplier Price Gaps tab (Stage 4 Act 3).
 
 ---
@@ -484,11 +528,18 @@ and the Supplier Price Gaps tab (Stage 4 Act 3).
 | Missing sell price | 2 rows | sell_price_eur is NaN |
 
 **STR-C outlier:** Store C has a 1.4× demand boost in data generation → consistently
-higher stockout rates. Visibly apparent in the store comparison bar chart in Stage 2.
+higher stockout rates. Visibly apparent in the store comparison bar chart in Stage 2
+when counted in product-weeks below threshold (STR-C 18, STR-D 14, STR-B 13, STR-A 12,
+STR-E 11). Counted as distinct SKUs, STR-C and STR-D tie at 10.
 
 **Beer/Spirits seasonality:** Dataset covers September–November 2026. Autumn window —
-no strong summer spike visible, but Volksfest event (50,000 attendance) demonstrates
+no strong summer spike visible, but the Rheinkirmes event (50,000 attendance) demonstrates
 the event demand concept clearly.
+
+**Promo flag vs calendar:** the `on_promotion` flag in the inventory and
+`promo_calendar.csv` are not consistent on purpose (only 28 rows are True in both).
+`on_promotion` has no percentage, so only the calendar gives a discount. The calendar has
+no store_id, so each entry applies to all 5 stores.
 
 ### supplier_prices.csv (50 rows — one per SKU)
 
@@ -502,7 +553,7 @@ the event demand concept clearly.
 | min_order_qty | Minimum units per order |
 | contract_valid_until | Contract expiry date |
 
-**Seeded issue:** 6 SKUs have `price_mismatch = True` — the supplier raised prices 5–18%
+**Seeded issue:** 6 SKUs have `price_mismatch = True` (3 Dairy, 2 Produce, 1 Bakery) — the supplier raised prices 5.7–14.4%
 but the inventory system wasn't updated. These are the hidden reorder cost underestimates
 Bob surfaces in Stage 2 Act 4.
 
@@ -532,16 +583,16 @@ itself a teaching moment about data entry discipline.
 
 **Fallback events included:**
 
-| Event | Attendance | Category boosts |
-|---|---|---|
-| Fortuna Düsseldorf vs FC Köln | 55,000 | Beer/Spirits, HBC |
-| Rheinkirmes | 50,000 | Beer/Spirits, Bakery, Produce |
-| Karneval Düsseldorf | 40,000 | Beer/Spirits, Bakery |
-| Düsseldorfer Weihnachtsmarkt | 30,000 | Beer/Spirits, Bakery |
-| Düsseldorfer Weinfest | 20,000 | Beer/Spirits, Produce |
-| Düsseldorf Marathon | 15,000 | Produce, Dairy, HBC |
-| Tonhalle Konzert | 10,000 | Beer/Spirits, HBC |
-| Oberhausen Weihnachtsmarkt | 8,000 | Bakery, Dairy |
+| Event | Date | Attendance | Category boosts |
+|---|---|---|---|
+| Fortuna Düsseldorf vs Hamburger SV | 2026-11-29 | 55,000 | Beer/Spirits, HBC |
+| Rheinkirmes Düsseldorf | 2026-07-11 | 50,000 | Beer/Spirits, Bakery, Produce |
+| Karneval Rosenmontagszug Düsseldorf | 2026-02-14 | 40,000 | Beer/Spirits, Bakery, HBC |
+| Düsseldorfer Weihnachtsmarkt | 2026-12-05 | 30,000 | Beer/Spirits, Bakery |
+| Alt-Düsseldorf Weinfest | 2026-08-22 | 20,000 | Beer/Spirits, Produce |
+| Düsseldorf Marathon | 2026-10-04 | 15,000 | Produce, Dairy, HBC |
+| Open-Air Konzert Tonhalle | 2026-06-20 | 10,000 | Beer/Spirits, HBC |
+| Weihnachtsmarkt Oberhausen | 2026-12-19 | 8,000 | Bakery, Dairy |
 
 ---
 
