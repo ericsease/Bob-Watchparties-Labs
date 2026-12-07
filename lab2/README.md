@@ -23,7 +23,7 @@ A full-stack todo application with:
 ## Learning Objectives
 
 By the end of this lab, you will:
-- ✅ Understand Bob's three modes (Plan, Code, Ask)
+- ✅ Understand Bob's three modes (Plan, Agent, Ask)
 - ✅ Use auto-approvals for rapid development
 - ✅ Practice literate coding techniques
 - ✅ Build a complete full-stack application
@@ -62,7 +62,7 @@ Bob has three distinct modes, each optimized for different tasks:
 - Plan database schemas
 - Make architectural decisions
 
-#### 💻 Code Mode
+#### 💻 Agent Mode
 **When to use**: Writing, modifying, refactoring code
 - Implement features
 - Create files
@@ -129,13 +129,13 @@ After your clarifications, Bob should provide:
 
 ---
 
-## Step 2: Backend Development with Code Mode (15 minutes)
+## Step 2: Backend Development with Agent Mode (15 minutes)
 
-Now let's build the Flask backend using Bob's Code mode.
+Now let's build the Flask backend using Bob's Agent mode.
 
-### 2.1: Switch to Code Mode
+### 2.1: Switch to Agent Mode
 
-Change from Plan to Code mode in Bob's interface.
+Change from Plan to Agent mode in Bob's interface.
 
 ### 2.2: Create Backend Structure
 
@@ -194,28 +194,31 @@ from models import Todo
 from database import db, init_db
 
 app = Flask(__name__)
-app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///todos.db'
-app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
+app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite:///todos.db"
+app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
 CORS(app)
 
 init_db(app)
 
-@app.route('/api/todos', methods=['GET'])
+
+@app.route("/api/todos", methods=["GET"])
 def get_todos():
     todos = Todo.query.all()
     return jsonify([todo.to_dict() for todo in todos])
 
-@app.route('/api/todos', methods=['POST'])
+
+@app.route("/api/todos", methods=["POST"])
 def create_todo():
     data = request.get_json()
     todo = Todo(
-        title=data.get('title'),
-        description=data.get('description', ''),
-        completed=False
+        title=data.get("title"),
+        description=data.get("description", ""),
+        completed=False,
     )
     db.session.add(todo)
     db.session.commit()
     return jsonify(todo.to_dict()), 201
+
 
 # Additional endpoints...
 ```
@@ -282,7 +285,7 @@ Now let's create the user interface using JavaScript.
 
 ### 3.1: Create Frontend Structure
 
-**Prompt for Bob (still in Code mode):**
+**Prompt for Bob (still in Agent mode):**
 
 ```
 Create a frontend for the todo app in todo-app/frontend/ with:
@@ -490,7 +493,7 @@ python
 You've successfully completed Lab 2! You've learned to:
 
 - ✅ Use Bob's Plan mode for planning
-- ✅ Use Bob's Code mode for implementation
+- ✅ Use Bob's Agent mode for implementation
 - ✅ Enable and use auto-approvals
 - ✅ Apply literate coding principles
 - ✅ Build a complete full-stack application
@@ -515,7 +518,7 @@ bob-todo-app/
 
 ### Bob's Modes
 - **Plan**: Perfect for planning and design decisions
-- **Code**: Best for implementation and file creation
+- **Agent**: Best for implementation and file creation
 - **Ask**: Great for learning and understanding
 - **Custom Modes**: Create your own specialized modes ([Learn more](../bob-differentiators.md#customizable-modes))
 
@@ -620,4 +623,4 @@ How was this lab? We'd love to hear your thoughts:
 
 **Ready for the next challenge?** → [Start Lab 3: Advanced - Security Analysis](../lab3/README.md)
 
-**Last Updated: February 2026**
+**Last Updated: December 2026**
