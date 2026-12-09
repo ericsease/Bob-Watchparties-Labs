@@ -32,6 +32,7 @@
 | Act 3 | 0:28 – 0:37 | Security hardening + CI pipeline | Credential remediation, GitHub Actions generation |
 | Act 4 | 0:37 – 0:44 | MCP + ship via PR | Fetch MCP, PR workflow |
 | Act 5 | 0:44 – 0:50 | Freestyle / audience Q&A | Open demo |
+| Act 6 *(extension)* | 0:50 – 1:05 | Build + deploy a watsonx Orchestrate agent | New chat connected to the ADK, one short prompt |
 
 ---
 
@@ -467,6 +468,43 @@ Think about: health endpoints, externalized configuration, logging standards, co
 
 ---
 
+## 🤖 Act 6 (Extension) — Build an Orchestrate Agent with Bob [0:50 – 1:05]
+
+> 🎤 **Presenter note:** *"We just modernized and secured the inventory API. Now let's put an
+> agent on top of that data. Same project, new platform: watsonx Orchestrate. We'll hand Bob
+> one short request and let it work out the rest."*
+
+**Feature:** a simple inventory assistant agent that knows our inventory data. We chat with it in
+the Orchestrate UI once Bob has deployed it. There's no frontend in this lab, so the Orchestrate
+chat UI is the frontend. The prompt stays deliberately short. Bob works out the tools, the ADK
+setup and the deployment itself.
+
+### Step 19 — Wrap up and move to Orchestrate
+
+1. In the current Bob chat, say **`wrap up`** so the session summary rule writes `session-summary.md`.
+2. Go to **watsonx Orchestrate** and click the **Build agent with Bob** link.
+3. Open the link **in this window** (this workspace).
+4. Start a **NEW CHAT** in Bob. ⚠️ Don't continue the old one. A new chat is what connects Bob to
+   the ADK and the Orchestrate environment, and the old chat won't pick it up.
+
+### Step 20 — Paste-in prompt
+
+```
+Hey, can you deploy a watsonx Orchestrate agent in the active environment?
+It should be a simple inventory assistant that knows about our inventory data,
+so I can chat with it in the Orchestrate UI once you're done.
+```
+
+> 👤 **What to look for:**
+> - Bob uses the ADK and the active environment without being walked through the setup
+> - Bob chooses sensible tools and instructions from the inventory data in `InventoryService.java`
+> - The agent shows up in the Orchestrate UI, and a question like "what's low on stock?" gets a sensible answer
+
+> 🎤 **Presenter note:** *"Two sentences in, and Bob built and deployed an agent. We have no
+> frontend, so we just open the Orchestrate chat and talk to it."*
+
+---
+
 ## ✅ Success Criteria
 
 By the end of the lab, the presenter should have demonstrated:
@@ -485,6 +523,9 @@ By the end of the lab, the presenter should have demonstrated:
 - [ ] Fetch MCP used to retrieve live Spring Boot migration docs
 - [ ] PR description generated covering all changes
 - [ ] Security Auditor and Test Engineer subagents spawned in parallel
+- [ ] *(Act 6)* Session summary written via `wrap up` before leaving for Orchestrate
+- [ ] *(Act 6)* Orchestrate link opened in this window and a NEW Bob chat started
+- [ ] *(Act 6)* Inventory assistant agent deployed by Bob and answering questions in the Orchestrate UI
 
 ---
 
